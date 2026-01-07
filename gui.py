@@ -10,11 +10,11 @@ import sys
 ctk.set_appearance_mode("System")  # Modes: "System" (standard), "Dark", "Light"
 ctk.set_default_color_theme("dark-blue")  # Themes: "blue" (standard), "green", "dark-blue"
 
-class WebPConverterApp(ctk.CTk):
+class UniversalImageConverterApp(ctk.CTk):
     def __init__(self):
         super().__init__()
 
-        self.title("WebP Converter Pro")
+        self.title("Universal Image Converter")
         self.geometry("700x650")
         self.minsize(600, 600)
         
@@ -239,15 +239,30 @@ class WebPConverterApp(ctk.CTk):
             messagebox.showwarning("Warning", "Please select files or a folder first.")
             return
 
+        # Get values in main thread
+        quality = int(self.quality_slider.get())
+        target_format = self.format_var.get()
+
         self.btn_convert.configure(state="disabled", text="CONVERTING...")
         self.progress_bar.set(0)
         
         # Run in separate thread to not freeze UI
-        thread = threading.Thread(target=self.convert_process)
+        thread = threading.Thread(target=self.convert_process, args=(quality, target_format))
         thread.start()
 
-    def convert_process(self):
-        quality = int(self.quality_slider.get())
+    def convert_process(self, quality, target_format):
+        # Map format to extension and pillow format
+        format_map = {
+            "WEBP": ("webp", "WEBP"),
+            "PNG": ("png", "PNG"),
+            "JPG": ("jpg", "JPEG"),
+            "BMP": ("bmp", "BMP"),
+            "TIFF": ("tiff", "TIFF"),
+            "ICO": ("ico", "ICO")
+        }
+        
+        ext, pillow_fmt = format_map.get(target_format, ("webp", "WEBP"))
+        
         total_files = len(self.files_to_process)
         converted_count = 0
         errors = 0
@@ -258,12 +273,21 @@ class WebPConverterApp(ctk.CTk):
                 self.status_label.configure(text=f"Processing: {file_path.name}")
                 
                 with Image.open(file_path) as img:
+                    # Handle RGBA to RGB conversion for JPG/BMP which don't support alpha
+                    if pillow_fmt in ["JPEG", "BMP"] and img.mode in ["RGBA", "P"]:
+                        img = img.convert("RGB")
+                        
                     if self.output_path:
-                        destination = self.output_path / (file_path.stem + ".webp")
+                        destination = self.output_path / (file_path.stem + "." + ext)
                     else:
-                        destination = file_path.parent / (file_path.stem + ".webp")
+                        destination = file_path.parent / (file_path.stem + "." + ext)
                     
-                    img.save(destination, "WEBP", quality=quality)
+                    # Save with quality if applicable
+                    if pillow_fmt in ["WEBP", "JPEG"]:
+                        img.save(destination, pillow_fmt, quality=quality)
+                    else:
+                        img.save(destination, pillow_fmt)
+                        
                     converted_count += 1
             except Exception as e:
                 print(f"Error converting {file_path}: {e}")
@@ -282,5 +306,5 @@ class WebPConverterApp(ctk.CTk):
         self.after(0, lambda: messagebox.showinfo("Success", f"Conversion Complete!\n\nSuccessful: {converted_count}\nFailed: {errors}"))
 
 if __name__ == "__main__":
-    app = WebPConverterApp()
+    app = UniversalImageConverterApp()
     app.mainloop()
