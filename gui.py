@@ -109,6 +109,22 @@ class WebPConverterApp(ctk.CTk):
         )
         self.section_label_2.pack(fill="x", pady=(0, 10))
 
+        # Format Selection
+        self.format_frame = ctk.CTkFrame(self.settings_frame, fg_color="transparent")
+        self.format_frame.pack(fill="x", pady=(0, 10))
+        
+        self.format_label = ctk.CTkLabel(self.format_frame, text="Target Format:", font=("Segoe UI", 14))
+        self.format_label.pack(side="left", padx=20)
+        
+        self.format_var = ctk.StringVar(value="WEBP")
+        self.format_dropdown = ctk.CTkOptionMenu(
+            self.format_frame,
+            values=["WEBP", "PNG", "JPG", "BMP", "TIFF", "ICO"],
+            variable=self.format_var,
+            width=150
+        )
+        self.format_dropdown.pack(side="right", padx=20)
+
         # Quality
         self.quality_frame = ctk.CTkFrame(self.settings_frame)
         self.quality_frame.pack(fill="x", pady=(0, 10))
